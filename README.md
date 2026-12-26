@@ -1,3 +1,38 @@
+**English** &nbsp; / &nbsp; [Español](README.es.md)
+
+<h1 align="center">Policy-based IPsec with IKEv2</h1>
+
+<p align="center"><a href="https://youtu.be/ueamM29DIdg">Watch the lab</a> &nbsp; · &nbsp; <a href="docs/Documentacion%20Tecnica%20Profesional.pdf">Technical report (ES)</a> &nbsp; · &nbsp; <a href="./configs/">Configuration files</a></p>
+
+See how the traffic selector, crypto map and IKEv2 session fit together. Two IPsec snapshots let you compare traffic counters across a client test.
+
+![Original topology · Policy-based IPsec with IKEv2](images/01_topologia.png)
+
+## Read the evidence
+
+| Sequence | Capture | Source |
+|---|---|---|
+| 1 | [IKEv2 session](images/02_r1_show_crypto_ikev2_sa.png) | Image 02 |
+| 2 | [Selector ACL](images/06_r1_show_access_lists_acl_ikev2_policy.png) | Image 06 |
+| 3 | [Crypto map](images/07_r1_show_crypto_map.png) | Image 07 |
+| 4 | [First snapshot](images/03_r1_show_crypto_ipsec_sa_1.png) | Image 03 |
+| 5 | [Second snapshot](images/04_r1_show_crypto_ipsec_sa_2.png) | Image 04 |
+| 6 | [Client reachability](images/08_pc_a_ping_pc_b.png) | Image 08 |
+
+Compare the traffic selectors at opposite ends as mirror images. Check both encapsulation and decapsulation before calling the path bidirectional.
+
+[All captures](./images/) · [Verification sheet](docs/check.md)
+
+The screenshots come from the original lab. Reproduce only inside an isolated network with your own addresses and credentials.
+
+---
+
+[MIT](LICENSE) for original contributions by Michael Robles. Third-party code, brands and assets retain their own terms.
+
+<a id="original"></a>
+<details>
+<summary>Original documentation / Documento original</summary>
+
 # VPN IPSec IKEv2 Policy-Based - Site-to-Site
 
 ![Platform](https://img.shields.io/badge/Platform-Cisco%20IOS-blue)
@@ -467,3 +502,6 @@ La VPN IPSec IKEv2 Policy-Based quedó funcionando correctamente. Las evidencias
 - PC-A logra comunicarse con PC-B mediante ping.
 
 Con esto se comprueba que la VPN site-to-site punto a punto basada en políticas está operando correctamente.
+
+
+</details>
