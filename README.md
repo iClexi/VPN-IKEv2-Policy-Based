@@ -1,221 +1,122 @@
-**English** &nbsp; / &nbsp; [Español](README.es.md)
+<p align="right"><a href="README.es.md">Español</a></p>
 
 <h1 align="center">Policy-based IPsec with IKEv2</h1>
 
-<p align="center"><a href="https://youtu.be/ueamM29DIdg">Watch the lab</a> &nbsp; · &nbsp; <a href="docs/Documentacion%20Tecnica%20Profesional.pdf">Technical report (ES)</a> &nbsp; · &nbsp; <a href="./configs/">Configuration files</a></p>
+[Video](https://youtu.be/ueamM29DIdg) · [Technical report (PDF)](docs/technical-report.en.pdf)
 
-See how the traffic selector, crypto map and IKEv2 session fit together. Two IPsec snapshots let you compare traffic counters across a client test.
+> The screenshots come from the original lab. Identifying details have been masked in this edition.The configuration files use placeholders for private fields. Use them as references.
 
-![Original topology · Policy-based IPsec with IKEv2](images/01_topologia.png)
+Traffic from PC-A to PC-B matches the selector on R1. The crypto map brings up the IKEv2 session with R2. The IPsec counters on R1 show what happened to the packets in each direction.
 
-## Read the evidence
+## Topology used
 
-| Sequence | Capture | Source |
-|---|---|---|
-| 1 | [IKEv2 session](images/02_r1_show_crypto_ikev2_sa.png) | Image 02 |
-| 2 | [Selector ACL](images/06_r1_show_access_lists_acl_ikev2_policy.png) | Image 06 |
-| 3 | [Crypto map](images/07_r1_show_crypto_map.png) | Image 07 |
-| 4 | [First snapshot](images/03_r1_show_crypto_ipsec_sa_1.png) | Image 03 |
-| 5 | [Second snapshot](images/04_r1_show_crypto_ipsec_sa_2.png) | Image 04 |
-| 6 | [Client reachability](images/08_pc_a_ping_pc_b.png) | Image 08 |
+![VPN IKEv2 Policy-Based Topology](images/01_topologia.png)
 
-Compare the traffic selectors at opposite ends as mirror images. Check both encapsulation and decapsulation before calling the path bidirectional.
+The topology is composed of two sites:
 
-[All captures](./images/) · [Verification sheet](docs/check.md)
-
-The screenshots come from the original lab. Reproduce only inside an isolated network with your own addresses and credentials.
-
----
-
-[MIT](LICENSE) for original contributions by Michael Robles. Third-party code, brands and assets retain their own terms.
-
-<a id="original"></a>
-<details>
-<summary>Original documentation / Documento original</summary>
-
-# VPN IPSec IKEv2 Policy-Based - Site-to-Site
-
-![Platform](https://img.shields.io/badge/Platform-Cisco%20IOS-blue)
-![Environment](https://img.shields.io/badge/Environment-GNS3%20%7C%20IOSvL2-orange)
-![VPN](https://img.shields.io/badge/VPN-IPSec%20IKEv2-success)
-![Design](https://img.shields.io/badge/Design-Policy%20Based-informational)
-![Use](https://img.shields.io/badge/Use-Controlled%20Lab-yellow)
-![Topic](https://img.shields.io/badge/Topic-Network%20Security-purple)
-
-**Estudiante:** Michael Robles  
-**Matrícula:** 20250845  
-**Tipo de VPN:** Site-to-Site punto a punto basada en políticas  
-**Tecnología:** IPSec + IKEv2  
-**Topología:** PC-A - SW1 - R1 - ISP - R2 - SW2 - PC-B
-
-
-**Repositorio GitHub:** https://github.com/iClexi/VPN-IKEv2-Policy-Based/blob/main/README.md  
-**Video demostrativo:** https://youtu.be/ueamM29DIdg  
-**Documentación técnica profesional:** [docs/Documentacion Tecnica Profesional.pdf](docs/Documentacion%20Tecnica%20Profesional.pdf)
-
----
-
-## 1. Objetivo del laboratorio
-
-El objetivo de este laboratorio es configurar una **VPN site-to-site punto a punto basada en políticas usando IKEv2 e IPSec**. La VPN permite que la LAN A, ubicada detrás de R1, se comunique de forma segura con la LAN B, ubicada detrás de R2.
-
-La comunicación entre ambas LAN pasa por el ISP, pero el tráfico privado no viaja en texto claro. Cuando PC-A se comunica con PC-B, R1 y R2 negocian IKEv2 y luego IPSec cifra los paquetes entre ambos routers.
-
----
-
-## 2. Topología utilizada
-
-![Topología VPN IKEv2 Policy-Based](images/01_topologia.png)
-
-La topología está compuesta por dos sitios:
-
-| Sitio | Dispositivo | Red | IP principal |
+| Site | Device | Network | Main IP |
 |---|---|---:|---:|
 | LAN A | PC-A | 192.168.45.0/24 | 192.168.45.10 |
-| LAN A | R1 | Gateway LAN A | 192.168.45.1 |
-| WAN | R1 | Enlace hacia ISP | 20.25.8.46/30 |
-| WAN | ISP | Hacia R1 | 20.25.8.45/30 |
-| WAN | ISP | Hacia R2 | 20.25.8.49/30 |
-| WAN | R2 | Enlace hacia ISP | 20.25.8.50/30 |
-| LAN B | R2 | Gateway LAN B | 192.168.84.1 |
+| LAN A | R1 | LAN A Gateway | 192.168.45.1 |
+| WAN | R1 | Link to ISP | 20.25.8.46/30 |
+| WAN | ISP | Towards R1 | 20.25.8.45/30 |
+| WAN | ISP | Towards R2 | 20.25.8.49/30 |
+| WAN | R2 | Link to ISP | 20.25.8.50/30 |
+| LAN B | R2 | LAN B Gateway | 192.168.84.1 |
 | LAN B | PC-B | 192.168.84.0/24 | 192.168.84.10 |
 
----
+## What is a Policy-Based IKEv2 VPN?
 
-## 3. Estructura del repositorio
+A **site-to-site VPN** connects two complete networks. In this case, it connects LAN A `192.168.45.0/24` with LAN B `192.168.84.0/24`.
 
-```text
-VPN-IKEv2-Policy-Based/
-├── README.md
-├── configs/
-│   ├── R1.cfg
-│   ├── R2.cfg
-│   ├── ISP.cfg
-│   ├── SW1.cfg
-│   ├── SW2.cfg
-│   ├── PC-A.vpcs
-│   └── PC-B.vpcs
-├── docs/
-│   ├── Documentacion Tecnica Profesional.pdf
-│   └── MichaelRobles_20250845_IKEv2_Policy_Based_Documentacion.docx
-└── images/
-    ├── 01_topologia.png
-    ├── 02_r1_show_crypto_ikev2_sa.png
-    ├── 03_r1_show_crypto_ipsec_sa_1.png
-    ├── 04_r1_show_crypto_ipsec_sa_2.png
-    ├── 05_r1_show_crypto_session.png
-    ├── 06_r1_show_access_lists_acl_ikev2_policy.png
-    ├── 07_r1_show_crypto_map.png
-    └── 08_pc_a_ping_pc_b.png
-```
-
-Las configuraciones completas de cada equipo están dentro de la carpeta [`configs`](configs/). En este README se explican las partes principales, se muestran los comandos de verificación y se agregan las evidencias de funcionamiento.
-
-La documentación técnica profesional está disponible en [`docs/Documentacion Tecnica Profesional.pdf`](docs/Documentacion%20Tecnica%20Profesional.pdf).
-
-
----
-
-## 4. ¿Qué es una VPN IKEv2 Policy-Based?
-
-Una **VPN site-to-site** conecta dos redes completas. En este caso, conecta la LAN A `192.168.45.0/24` con la LAN B `192.168.84.0/24`.
-
-Es **punto a punto** porque el túnel se forma directamente entre dos routers:
+It is **point-to-point** because the tunnel is formed directly between two routers:
 
 ```text
 R1 <====== VPN IPSec IKEv2 ======> R2
 ```
 
-Es **policy-based** porque el router usa una política para decidir qué tráfico debe cifrarse. Esa política se define con una ACL llamada `ACL-IKEV2-POLICY`.
+It is **policy-based** because the router uses a policy to decide which traffic should be encrypted. That policy is defined with an ACL called `ACL-IKEV2-POLICY`.
 
-En R1, la ACL indica que se debe cifrar el tráfico desde la LAN A hacia la LAN B:
+On R1, the ACL indicates that traffic from LAN A to LAN B should be encrypted:
 
 ```cisco
 permit ip 192.168.45.0 0.0.0.255 192.168.84.0 0.0.0.255
 ```
 
-En R2, la ACL se configura al revés:
+On R2, the ACL is configured in reverse:
 
 ```cisco
 permit ip 192.168.84.0 0.0.0.255 192.168.45.0 0.0.0.255
 ```
 
-A ese tráfico se le llama **tráfico interesante**, porque es el tráfico que activa la VPN y que debe viajar protegido por IPSec.
+This traffic is called **interesting traffic**, because it is the traffic that activates the VPN and must travel protected by IPSec.
 
----
-
-## 5. Configuración base de los dispositivos
+## Base configuration of the devices
 
 ### PC-A
 
-Para PC-A se configuró la IP `192.168.45.10/24` y como gateway se usó la IP LAN de R1:
+For PC-A the IP `192.168.45.10/24` was configured and as gateway the LAN IP of R1 was used:
 
 ```bash
 ip 192.168.45.10/24 192.168.45.1
 save
 ```
 
-Configuración completa: [`configs/PC-A.vpcs`](configs/PC-A.vpcs)
+Complete configuration: [`configs/PC-A.vpcs`](configs/PC-A.vpcs)
 
 ### PC-B
 
-Para PC-B se configuró la IP `192.168.84.10/24` y como gateway se usó la IP LAN de R2:
+For PC-B the IP `192.168.84.10/24` was configured and as gateway the LAN IP of R2 was used:
 
 ```bash
 ip 192.168.84.10/24 192.168.84.1
 save
 ```
 
-Configuración completa: [`configs/PC-B.vpcs`](configs/PC-B.vpcs)
+Complete configuration: [`configs/PC-B.vpcs`](configs/PC-B.vpcs)
 
-### SW1 y SW2
+### SW1 and SW2
 
-En SW1 se creó la VLAN 10 para la LAN A. En SW2 se creó la VLAN 20 para la LAN B. Los puertos conectados a los routers y a las PCs se configuraron como puertos de acceso.
+On SW1 the VLAN 10 was created for LAN A. On SW2 the VLAN 20 was created for LAN B. The ports connected to the routers and to the PCs were configured as access ports.
 
-Configuraciones completas:
+Complete configurations:
 
 - [`configs/SW1.cfg`](configs/SW1.cfg)
 - [`configs/SW2.cfg`](configs/SW2.cfg)
 
 ### ISP
 
-El ISP solamente conecta a R1 y R2 por la red WAN. No se le configuraron rutas hacia las LAN privadas, porque la idea del laboratorio es demostrar que el tráfico entre `192.168.45.0/24` y `192.168.84.0/24` depende de la VPN.
+The ISP connects the WAN interfaces of R1 and R2. Only the VPN endpoints handle the private LAN routes.
 
-Configuración completa: [`configs/ISP.cfg`](configs/ISP.cfg)
+Complete configuration: [`configs/ISP.cfg`](configs/ISP.cfg)
 
----
+## Explanation of R1 Script
 
-## 6. Explicación del script de R1
+The complete configuration of R1 is in [`configs/R1.cfg`](configs/R1.cfg).
 
-La configuración completa de R1 está en [`configs/R1.cfg`](configs/R1.cfg).
-
-### Interfaces y ruta por defecto
+### Interfaces and default route
 
 ```cisco
 interface GigabitEthernet0/0
- description WAN hacia ISP
+ description WAN towards ISP
  ip address 20.25.8.46 255.255.255.252
  no shutdown
 
 interface GigabitEthernet0/1
- description LAN A hacia SW1
+ description LAN A to SW1
  ip address 192.168.45.1 255.255.255.0
  no shutdown
 
 ip route 0.0.0.0 0.0.0.0 20.25.8.45
 ```
 
-La interfaz `GigabitEthernet0/0` es la WAN de R1 hacia el ISP. Ahí se aplica el crypto map porque por esa interfaz sale el tráfico cifrado hacia R2.
+The `GigabitEthernet0/0` interface is the WAN of R1 toward the ISP. The crypto map is applied there because traffic is encrypted through this interface toward R2.
 
-La interfaz `GigabitEthernet0/1` es la LAN A y funciona como gateway de PC-A.
+The `GigabitEthernet0/1` interface is LAN A and functions as the gateway of PC-A.
 
-La ruta por defecto manda el tráfico desconocido hacia el ISP. Cuando ese tráfico coincide con la ACL de la VPN, el router lo cifra antes de enviarlo.
+The default route sends unknown traffic toward the ISP. When that traffic matches the VPN ACL, the router encrypts it before sending it.
 
----
-
-## 7. Explicación de la parte IKEv2
-
-Esta es la parte más importante del laboratorio, porque IKEv2 se encarga de negociar la seguridad antes de que IPSec empiece a proteger el tráfico real.
+## Explanation of the IKEv2 section
 
 ### IKEv2 Proposal
 
@@ -226,13 +127,13 @@ crypto ikev2 proposal PROP-IKEV2-POLICY
  group 14
 ```
 
-La **proposal** define los algoritmos que R1 propone usar durante la negociación IKEv2.
+The **proposal** defines the algorithms that R1 proposes to use during the IKEv2 negotiation.
 
-- `encryption aes-cbc-256`: usa AES de 256 bits para cifrado.
-- `integrity sha256`: usa SHA-256 para validar integridad.
-- `group 14`: usa Diffie-Hellman grupo 14 para generar claves de forma segura.
+- `encryption aes-cbc-256`: uses AES 256-bit for encryption.
+- `integrity sha256`: uses SHA-256 to validate integrity.
+- `group 14`: uses Diffie-Hellman group 14 to generate keys securely.
 
-En palabras simples, este bloque define **qué nivel de seguridad se va a proponer para levantar la VPN**.
+In simple terms, this block defines **what level of security will be proposed to establish the VPN**.
 
 ### IKEv2 Policy
 
@@ -241,7 +142,7 @@ crypto ikev2 policy POL-IKEV2-POLICY
  proposal PROP-IKEV2-POLICY
 ```
 
-La **policy** le dice al router que use la proposal anterior durante la negociación. La proposal define los algoritmos, y la policy la activa como opción válida para IKEv2.
+The **policy** tells the router to use the previous proposal during negotiation. The proposal defines the algorithms, and the policy activates it as a valid option for IKEv2.
 
 ### IKEv2 Keyring
 
@@ -249,17 +150,17 @@ La **policy** le dice al router que use la proposal anterior durante la negociac
 crypto ikev2 keyring KR-IKEV2-POLICY
  peer R2
   address 20.25.8.50
-  pre-shared-key local ITLA20250845
-  pre-shared-key remote ITLA20250845
+  pre-shared-key local <LAB_KEY>
+  pre-shared-key remote <LAB_KEY>
 ```
 
-El **keyring** guarda la información del peer VPN y la clave precompartida.
+The **keyring** stores the information of the VPN peer and the pre-shared key.
 
-- `peer R2`: identifica al router remoto.
-- `address 20.25.8.50`: indica que el peer remoto de R1 es la WAN de R2.
-- `pre-shared-key`: define la clave compartida que ambos routers usarán para autenticarse.
+- `peer R2`: identifies the remote router.
+- `address 20.25.8.50`: indicates that the remote peer of R1 is the WAN of R2.
+- `pre-shared-key`: defines the shared key that both routers will use to authenticate.
 
-Si la clave no coincide en R1 y R2, la VPN no levanta.
+If the key does not match on R1 and R2, the VPN will not establish.
 
 ### IKEv2 Profile
 
@@ -271,18 +172,16 @@ crypto ikev2 profile PROF-IKEV2-POLICY
  keyring local KR-IKEV2-POLICY
 ```
 
-El **profile** une la identidad del peer, el método de autenticación y el keyring.
+The **profile** links the peer identity, the authentication method, and the keyring.
 
-- `match identity remote address`: indica contra qué peer se usará este perfil.
-- `authentication remote pre-share`: el router remoto se autenticará con PSK.
-- `authentication local pre-share`: el router local también se autenticará con PSK.
-- `keyring local`: llama al keyring donde está guardada la clave.
+- `match identity remote address`: indicates against which peer this profile will be used.
+- `authentication remote pre-share`: the remote router will authenticate with PSK.
+- `authentication local pre-share`: the local router will also authenticate with PSK.
+- `keyring local`: calls the keyring where the key is stored.
 
-En resumen, el perfil responde esta pregunta: **¿cómo reconozco y autentico al otro router?**
+In summary, the profile answers this question: **How do I recognize and authenticate the other router?****
 
----
-
-## 8. Explicación de IPSec, ACL y crypto map
+## Explanation of IPSec, ACL and crypto map
 
 ### Transform-set IPSec
 
@@ -291,20 +190,20 @@ crypto ipsec transform-set TS-IKEV2-POLICY esp-aes 256 esp-sha-hmac
  mode tunnel
 ```
 
-El **transform-set** define cómo IPSec va a proteger el tráfico real entre PC-A y PC-B.
+The **transform-set** defines how IPSec will protect the real traffic between PC-A and PC-B.
 
-- `esp-aes 256`: cifra el tráfico con AES-256.
-- `esp-sha-hmac`: valida integridad/autenticación de los paquetes IPSec.
-- `mode tunnel`: encapsula el paquete original dentro de otro paquete IP. Este modo es el más común en VPN site-to-site.
+- `esp-aes 256`: encrypts the traffic with AES-256.
+- `esp-sha-hmac`: validates integrity/authentication of the IPSec packets.
+- `mode tunnel`: encapsulates the original packet inside another IP packet. This mode is the most common in site-to-site VPN.
 
-### ACL de tráfico interesante
+### Interesting Traffic ACL
 
 ```cisco
 ip access-list extended ACL-IKEV2-POLICY
  permit ip 192.168.45.0 0.0.0.255 192.168.84.0 0.0.0.255
 ```
 
-Esta ACL no se usa para bloquear tráfico. Se usa para identificar qué tráfico debe ser cifrado. En R1, el tráfico interesante es el que va desde LAN A hacia LAN B.
+This ACL is not used to block traffic. It is used to identify which traffic should be encrypted. On R1, the interesting traffic is the one going from LAN A to LAN B.
 
 ### Crypto map
 
@@ -316,56 +215,52 @@ crypto map CMAP-IKEV2-POLICY 10 ipsec-isakmp
  match address ACL-IKEV2-POLICY
 ```
 
-El **crypto map** une todas las piezas:
+The **crypto map** puts all the pieces together:
 
-- `set peer`: indica el router remoto.
-- `set transform-set`: indica cómo IPSec protegerá el tráfico.
-- `set ikev2-profile`: indica qué perfil IKEv2 se usará para negociar.
-- `match address`: indica qué ACL define el tráfico interesante.
+- `set peer`: indicates the remote router.
+- `set transform-set`: indicates how IPSec will protect the traffic.
+- `set ikev2-profile`: indicates which IKEv2 profile will be used to negotiate.
+- `match address`: indicates which ACL defines the interesting traffic.
 
-Luego el crypto map se aplica en la interfaz WAN:
+Then the crypto map is applied on the WAN interface:
 
 ```cisco
 interface GigabitEthernet0/0
  crypto map CMAP-IKEV2-POLICY
 ```
 
-Esto permite que el router revise el tráfico que sale por la WAN y cifre el que coincida con la ACL.
+This allows the router to check the traffic leaving through the WAN and encrypt the one that matches the ACL.
 
----
+## Explanation of R2 Script
 
-## 9. Explicación del script de R2
+The complete configuration of R2 is in [`configs/R2.cfg`](configs/R2.cfg).
 
-La configuración completa de R2 está en [`configs/R2.cfg`](configs/R2.cfg).
+R2 uses the same logic as R1, but reversed. Its local LAN is `192.168.84.0/24` and the remote LAN is `192.168.45.0/24`.
 
-R2 usa la misma lógica que R1, pero invertida. Su LAN local es `192.168.84.0/24` y la LAN remota es `192.168.45.0/24`.
-
-Por eso, su ACL queda así:
+That is why its ACL is as follows:
 
 ```cisco
 ip access-list extended ACL-IKEV2-POLICY
  permit ip 192.168.84.0 0.0.0.255 192.168.45.0 0.0.0.255
 ```
 
-También cambia el peer remoto. Para R2, el peer es R1:
+It also changes the remote peer. For R2, the peer is R1:
 
 ```cisco
 set peer 20.25.8.46
 ```
 
-Y en el perfil IKEv2 se reconoce la IP WAN de R1:
+And in the IKEv2 profile, the WAN IP of R1 is recognized:
 
 ```cisco
 match identity remote address 20.25.8.46 255.255.255.255
 ```
 
----
+## Difference Between IKEv1 and IKEv2
 
-## 10. Diferencia entre IKEv1 e IKEv2
+IKEv1 and IKEv2 are used to negotiate IPSec VPNs, but IKEv2 is more modern and more organized.
 
-IKEv1 e IKEv2 sirven para negociar VPNs IPSec, pero IKEv2 es más moderno y más ordenado.
-
-En IKEv1 normalmente se usan bloques como:
+In IKEv1 normally blocks like:
 
 ```cisco
 crypto isakmp policy
@@ -374,7 +269,7 @@ crypto ipsec transform-set
 crypto map
 ```
 
-En IKEv2 se separa mejor la configuración:
+In IKEv2 the configuration is better separated:
 
 ```cisco
 crypto ikev2 proposal
@@ -385,90 +280,84 @@ crypto ipsec transform-set
 crypto map
 ```
 
-IKEv1 trabaja con el concepto tradicional de **Phase 1** y **Phase 2**. IKEv2 trabaja con **IKE SA** y **Child SA/IPSec SA**. En la práctica, IKEv2 es más limpio, más eficiente y más recomendado para configuraciones modernas.
+IKEv1 works with the traditional concept of **Phase 1** and **Phase 2**. IKEv2 works with **IKE SA** and **Child SA/IPSec SA**. In practice, IKEv2 is cleaner, more efficient, and more recommended for modern configurations.
 
----
+## Operation flow
 
-## 11. Flujo de funcionamiento
+When PC-A pings PC-B, the following occurs:
 
-Cuando PC-A hace ping hacia PC-B, ocurre lo siguiente:
+1. PC-A sends traffic toward `192.168.84.10`.
+2. The traffic arrives at R1.
+3. R1 checks the ACL `ACL-IKEV2-POLICY`.
+4. As the traffic matches the ACL, it is considered interesting traffic.
+5. R1 negotiates IKEv2 with R2 using the PSK `<LAB_KEY>`.
+6. R1 and R2 agree on AES-256, SHA-256 and DH group 14.
+7. The IKE SA is created.
+8. Then the IPSec SA is created.
+9. The real traffic between PC-A and PC-B travels encrypted.
+10. R2 receives the traffic, decrypts it, and delivers it to PC-B.
 
-1. PC-A envía tráfico hacia `192.168.84.10`.
-2. El tráfico llega a R1.
-3. R1 revisa la ACL `ACL-IKEV2-POLICY`.
-4. Como el tráfico coincide con la ACL, se considera tráfico interesante.
-5. R1 negocia IKEv2 con R2 usando la PSK `ITLA20250845`.
-6. R1 y R2 acuerdan AES-256, SHA-256 y DH grupo 14.
-7. Se crea la IKE SA.
-8. Luego se crea la IPSec SA.
-9. El tráfico real entre PC-A y PC-B viaja cifrado.
-10. R2 recibe el tráfico, lo descifra y lo entrega a PC-B.
+## Connectivity tests
 
----
+To validate the VPN, real traffic was first generated from PC-A toward PC-B. This is important because a policy-based VPN typically comes up when it detects interesting traffic that matches the ACL.
 
-## 12. Verificación de funcionamiento
-
-Para validar la VPN, primero se generó tráfico real desde PC-A hacia PC-B. Esto es importante porque una VPN policy-based normalmente levanta cuando detecta tráfico interesante que coincide con la ACL.
-
-Primero se ejecutó este comando desde PC-A:
+First, this command was executed from PC-A:
 
 ```bash
 ping 192.168.84.10
 ```
 
-Luego se verificó la negociación IKEv2, la sesión IPSec, los contadores de cifrado y los matches de la ACL.
+Then the IKEv2 negotiation, the IPSec session, the encryption counters and the ACL matches were checked.
 
-### 12.1 Verificación de IKEv2 SA en R1
+### Verification of IKEv2 SA on R1
 
 ![show crypto ikev2 sa](images/02_r1_show_crypto_ikev2_sa.png)
 
-El comando `show crypto ikev2 sa` demuestra que la negociación IKEv2 fue exitosa. En la evidencia se observa el peer remoto `20.25.8.50` y el estado `READY`, lo cual confirma que R1 y R2 lograron crear la asociación de seguridad IKEv2.
+The command `show crypto ikev2 sa` demonstrates that the IKEv2 negotiation was successful. In the output, the remote peer `20.25.8.50` and the state `READY` are observed, confirming that R1 and R2 successfully created the IKEv2 security association.
 
-### 12.2 Verificación de IPSec SA en R1
+### Verification of IPSec SA on R1
 
-![show crypto ipsec sa parte 1](images/03_r1_show_crypto_ipsec_sa_1.png)
+![show crypto ipsec sa part 1](images/03_r1_show_crypto_ipsec_sa_1.png)
 
-El comando `show crypto ipsec sa` demuestra que IPSec está protegiendo tráfico real. En la evidencia se observan paquetes `encaps`, `encrypt`, `decaps` y `decrypt`, lo cual indica que R1 está cifrando y descifrando tráfico correctamente.
+The command `show crypto ipsec sa` demonstrates that IPSec is protecting real traffic. In the output, packets `encaps`, `encrypt`, `decaps` and `decrypt` are observed, indicating that R1 is correctly encrypting and decrypting traffic.
 
-![show crypto ipsec sa parte 2](images/04_r1_show_crypto_ipsec_sa_2.png)
+![show crypto ipsec sa part 2](images/04_r1_show_crypto_ipsec_sa_2.png)
 
-En la continuación se observan las SAs inbound y outbound en estado `ACTIVE`. Esto confirma que existen asociaciones de seguridad para entrada y salida de tráfico IPSec.
+In the continuation, inbound and outbound SAs in state `ACTIVE` are observed. This confirms that there are security associations for inbound and outbound IPSec traffic.
 
-### 12.3 Verificación de sesión VPN
+### Verification of VPN session
 
 ![show crypto session](images/05_r1_show_crypto_session.png)
 
-El comando `show crypto session` muestra un resumen claro de la VPN. En la evidencia se observa `Session status: UP-ACTIVE`, el peer `20.25.8.50` y el flujo IPSec entre `192.168.45.0/24` y `192.168.84.0/24`.
+The command `show crypto session` shows a clear summary of the VPN. In the output, `Session status: UP-ACTIVE`, the peer `20.25.8.50` and the IPSec flow between `192.168.45.0/24` and `192.168.84.0/24` are observed.
 
-### 12.4 Verificación de ACL de tráfico interesante
+### Verification of interesting traffic ACL
 
 ![show access-lists ACL-IKEV2-POLICY](images/06_r1_show_access_lists_acl_ikev2_policy.png)
 
-El comando `show access-lists ACL-IKEV2-POLICY` confirma que la ACL está haciendo match con el tráfico entre las dos LAN. En la evidencia se observan matches, lo que significa que el tráfico correcto está siendo seleccionado para la VPN.
+The command `show access-lists ACL-IKEV2-POLICY` confirms that the ACL is matching traffic between the two LANs. In the output, matches are observed, meaning that the correct traffic is being selected for the VPN.
 
-### 12.5 Verificación del crypto map
+### Verification of crypto map
 
 ![show crypto map](images/07_r1_show_crypto_map.png)
 
-El comando `show crypto map` confirma que el crypto map tiene configurado el peer correcto `20.25.8.50`, el transform-set `TS-IKEV2-POLICY`, el perfil `PROF-IKEV2-POLICY`, la ACL `ACL-IKEV2-POLICY` y que está aplicado en `GigabitEthernet0/0`.
+The `show crypto map` command confirms that the crypto map is configured with the correct peer `20.25.8.50`, the transform-set `TS-IKEV2-POLICY`, the profile `PROF-IKEV2-POLICY`, the ACL `ACL-IKEV2-POLICY`, and that it is applied on `GigabitEthernet0/0`.
 
-### 12.6 Ping exitoso desde PC-A hacia PC-B
+### Successful ping from PC-A to PC-B
 
-![Ping PC-A hacia PC-B](images/08_pc_a_ping_pc_b.png)
+![Ping PC-A via PC-B](images/08_pc_a_ping_pc_b.png)
 
-Finalmente, el ping desde PC-A hacia PC-B fue exitoso. Esto confirma que la comunicación extremo a extremo funciona y que el tráfico entre ambas LAN está pasando por la VPN IPSec IKEv2.
+Finally, the ping from PC-A to PC-B was successful. This confirms that end-to-end communication is working and that the traffic between both LANs is passing through the IPSec IKEv2 VPN.
 
----
+## Main verification commands
 
-## 13. Comandos principales de verificación
-
-En PC-A:
+On PC-A
 
 ```bash
 ping 192.168.84.10
 ```
 
-En R1:
+On R1:
 
 ```cisco
 show crypto ikev2 sa
@@ -478,7 +367,7 @@ show access-lists ACL-IKEV2-POLICY
 show crypto map
 ```
 
-En R2:
+On R2:
 
 ```cisco
 show crypto ikev2 sa
@@ -487,21 +376,18 @@ show crypto session
 show access-lists ACL-IKEV2-POLICY
 show crypto map
 ```
+
+## Final Result
+
+The IPSec IKEv2 Policy-Based VPN is functioning correctly. The output shows that:
+
+- The IKE SA is in the state `READY`.
+- The VPN session is `UP-ACTIVE`.
+- The ACL has matches for interesting traffic.
+- The crypto map is applied on the WAN interface of R1.
+- The IPSec counters show encrypted and decrypted traffic.
+- PC-A is able to communicate with PC-B via ping.
 
 ---
 
-## 14. Resultado final
-
-La VPN IPSec IKEv2 Policy-Based quedó funcionando correctamente. Las evidencias muestran que:
-
-- La IKE SA está en estado `READY`.
-- La sesión VPN está `UP-ACTIVE`.
-- La ACL tiene matches del tráfico interesante.
-- El crypto map está aplicado en la interfaz WAN de R1.
-- Los contadores IPSec muestran tráfico cifrado y descifrado.
-- PC-A logra comunicarse con PC-B mediante ping.
-
-Con esto se comprueba que la VPN site-to-site punto a punto basada en políticas está operando correctamente.
-
-
-</details>
+Michael Robles · [MIT License](LICENSE)
