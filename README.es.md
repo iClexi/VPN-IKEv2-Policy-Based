@@ -388,6 +388,10 @@ La VPN IPSec IKEv2 Policy-Based quedó funcionando correctamente. Las evidencias
 - Los contadores IPSec muestran tráfico cifrado y descifrado.
 - PC-A logra comunicarse con PC-B mediante ping.
 
+### Localizar una interrupción entre las dos LAN
+
+Antes y después de una prueba desde PC-A, compara las coincidencias de la ACL con los contadores de IPsec para el mismo par. Si hay coincidencias nuevas pero el receptor no registra paquetes entrantes, contrasta las redes que selecciona cada extremo. Si los paquetes llegan a la otra LAN, revisa el retorno desde PC-B.
+
 ---
 
 Michael Robles · [Licencia MIT](docs/LICENSE.es.md)

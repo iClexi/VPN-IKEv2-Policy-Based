@@ -4,7 +4,7 @@
 
 [Video](https://youtu.be/ueamM29DIdg) · [Technical report (PDF)](docs/technical-report.en.pdf)
 
-> The screenshots come from the original lab. Identifying details have been masked in this edition.The configuration files use placeholders for private fields. Use them as references.
+> The screenshots come from the original lab. Identifying details have been masked in this edition. The configuration files use placeholders for private fields. Use them as references.
 
 Traffic from PC-A to PC-B matches the selector on R1. The crypto map brings up the IKEv2 session with R2. The IPsec counters on R1 show what happened to the packets in each direction.
 
@@ -387,6 +387,10 @@ The IPSec IKEv2 Policy-Based VPN is functioning correctly. The output shows that
 - The crypto map is applied on the WAN interface of R1.
 - The IPSec counters show encrypted and decrypted traffic.
 - PC-A is able to communicate with PC-B via ping.
+
+### Locate a break between the two LANs
+
+Before and after a test from PC-A, compare ACL hits with IPsec counters for the same peer. If hits increase but the receiver records no incoming packets, compare the networks selected at each end. If packets reach the other LAN, check the return path from PC-B.
 
 ---
 
