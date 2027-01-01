@@ -1,12 +1,36 @@
 <p align="right"><a href="README.es.md">Español</a></p>
 
-<h1 align="center">Policy-based IPsec with IKEv2</h1>
+<h1 align="center">Policy-based site-to-site IPsec VPN with IKEv2</h1>
 
 [Video](https://youtu.be/ueamM29DIdg) · [Technical report (PDF)](docs/technical-report.en.pdf)
 
 > The screenshots come from the original lab. Identifying details have been masked in this edition. The configuration files use placeholders for private fields. Use them as references.
 
 Traffic from PC-A to PC-B matches the selector on R1. The crypto map brings up the IKEv2 session with R2. The IPsec counters on R1 show what happened to the packets in each direction.
+
+## Contents
+
+1. [Lab objective](#lab-objective)
+2. [Topology used](#topology-used)
+3. [Repository structure](#repository-structure)
+4. [What is a Policy-Based IKEv2 VPN?](#what-is-a-policy-based-ikev2-vpn)
+5. [Base configuration of the devices](#base-configuration-of-the-devices)
+6. [Explanation of R1 Script](#explanation-of-r1-script)
+7. [Explanation of the IKEv2 section](#explanation-of-the-ikev2-section)
+8. [Explanation of IPSec, ACL and crypto map](#explanation-of-ipsec-acl-and-crypto-map)
+9. [Explanation of R2 Script](#explanation-of-r2-script)
+10. [Difference Between IKEv1 and IKEv2](#difference-between-ikev1-and-ikev2)
+11. [Operation flow](#operation-flow)
+12. [Connectivity tests](#connectivity-tests)
+13. [Main verification commands](#main-verification-commands)
+14. [Validation summary](#validation-summary)
+15. [Final Result](#final-result)
+
+## Lab objective
+
+This lab configures a **point-to-point, policy-based site-to-site VPN with IKEv2 and IPsec**. It connects LAN A behind R1 to LAN B behind R2.
+
+Traffic between the two LANs crosses the ISP. When PC-A contacts PC-B, the ACL on R1 selects traffic between the networks. R1 and R2 negotiate an IKEv2 association and IPsec encrypts the packets between the routers.
 
 ## Topology used
 
@@ -24,6 +48,14 @@ The topology is composed of two sites:
 | WAN | R2 | Link to ISP | 20.25.8.50/30 |
 | LAN B | R2 | LAN B Gateway | 192.168.84.1 |
 | LAN B | PC-B | 192.168.84.0/24 | 192.168.84.10 |
+
+## Repository structure
+
+| Folder | Lab material |
+| --- | --- |
+| [`configs/`](configs/) | Configurations for the VPCS hosts, both switches, the ISP and both VPN endpoints. |
+| [`images/`](images/) | Topology and lab evidence. The guide includes 8 images alongside the steps they illustrate. |
+| `docs/` | Technical report linked at the top of the guide and a Spanish translation of the license. |
 
 ## What is a Policy-Based IKEv2 VPN?
 
@@ -377,6 +409,16 @@ show access-lists ACL-IKEV2-POLICY
 show crypto map
 ```
 
+## Validation summary
+
+| Reading on R1 | Observation | Check |
+| --- | --- | --- |
+| `show crypto ikev2 sa` | `READY` | Negotiation with the remote peer. |
+| `show crypto ipsec sa` | Encapsulated and decapsulated packets | Traffic in both directions. |
+| `show crypto session` | `UP-ACTIVE` | Session associated with the flow between the two LANs. |
+| ACL | Matches for the selected traffic | The test reaches the intended rule. |
+| Crypto map | Applied on the WAN | The policy is attached to the exit interface. |
+
 ## Final Result
 
 The IPSec IKEv2 Policy-Based VPN is functioning correctly. The output shows that:
@@ -394,4 +436,4 @@ Before and after a test from PC-A, compare ACL hits with IPsec counters for the 
 
 ---
 
-Michael Robles · [MIT License](LICENSE)
+iClexi · [MIT License](LICENSE)

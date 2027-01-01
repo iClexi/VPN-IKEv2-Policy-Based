@@ -1,12 +1,36 @@
 <p align="right"><a href="README.md">English</a></p>
 
-<h1 align="center">IPsec por políticas con IKEv2</h1>
+<h1 align="center">VPN IPsec de sitio a sitio basada en políticas con IKEv2</h1>
 
 [Video](https://youtu.be/ueamM29DIdg) · [Informe técnico (PDF)](docs/Documentacion%20Tecnica%20Profesional.pdf)
 
 > Las capturas corresponden a la prueba original. En esta edición se han ocultado los datos de identificación. Los archivos de configuración contienen marcadores en los campos privados. Úsalos como referencia.
 
 El tráfico de PC-A a PC-B coincide con la regla de selección de R1. El mapa criptográfico activa la sesión IKEv2 con R2. Los contadores IPsec de R1 muestran qué pasó con los paquetes en cada sentido.
+
+## Índice
+
+1. [Objetivo del laboratorio](#objetivo-del-laboratorio)
+2. [Topología utilizada](#topología-utilizada)
+3. [Estructura del repositorio](#estructura-del-repositorio)
+4. [¿Qué es una VPN IKEv2 Policy-Based?](#qué-es-una-vpn-ikev2-policy-based)
+5. [Configuración base de los dispositivos](#configuración-base-de-los-dispositivos)
+6. [Explicación del script de R1](#explicación-del-script-de-r1)
+7. [Explicación de la parte IKEv2](#explicación-de-la-parte-ikev2)
+8. [Explicación de IPSec, ACL y crypto map](#explicación-de-ipsec-acl-y-crypto-map)
+9. [Explicación del script de R2](#explicación-del-script-de-r2)
+10. [Diferencia entre IKEv1 e IKEv2](#diferencia-entre-ikev1-e-ikev2)
+11. [Flujo de funcionamiento](#flujo-de-funcionamiento)
+12. [Pruebas de funcionamiento](#pruebas-de-funcionamiento)
+13. [Comandos principales de verificación](#comandos-principales-de-verificación)
+14. [Resumen de validación](#resumen-de-validación)
+15. [Resultado final](#resultado-final)
+
+## Objetivo del laboratorio
+
+El objetivo de este laboratorio es configurar una **VPN site-to-site punto a punto basada en políticas usando IKEv2 e IPSec**. La VPN permite que la LAN A, ubicada detrás de R1, se comunique de forma segura con la LAN B, ubicada detrás de R2.
+
+La comunicación entre las LAN pasa por el ISP. Cuando PC-A se comunica con PC-B, la ACL de R1 selecciona el tráfico entre las dos redes. R1 y R2 negocian la asociación IKEv2 e IPsec cifra los paquetes entre los routers.
 
 ## Topología utilizada
 
@@ -24,6 +48,14 @@ La topología está compuesta por dos sitios:
 | WAN | R2 | Enlace hacia ISP | 20.25.8.50/30 |
 | LAN B | R2 | Gateway LAN B | 192.168.84.1 |
 | LAN B | PC-B | 192.168.84.0/24 | 192.168.84.10 |
+
+## Estructura del repositorio
+
+| Carpeta | Contenido de la práctica |
+| --- | --- |
+| [`configs/`](configs/) | Configuraciones de las estaciones VPCS, los dos switches, el ISP y ambos extremos de la VPN. |
+| [`images/`](images/) | Topología y evidencias de la práctica. La guía enlaza 8 imágenes junto a los pasos que ilustran. |
+| `docs/` | Informe técnico enlazado en la cabecera y traducción de la licencia. |
 
 ## ¿Qué es una VPN IKEv2 Policy-Based?
 
@@ -377,6 +409,16 @@ show access-lists ACL-IKEV2-POLICY
 show crypto map
 ```
 
+## Resumen de validación
+
+| Lectura en R1 | Dato observado | Qué comprueba |
+| --- | --- | --- |
+| `show crypto ikev2 sa` | `READY` | Negociación con el par remoto. |
+| `show crypto ipsec sa` | Paquetes encapsulados y desencapsulados | Actividad en ambos sentidos. |
+| `show crypto session` | `UP-ACTIVE` | Sesión asociada al flujo entre las dos LAN. |
+| ACL | Coincidencias para el tráfico seleccionado | La prueba alcanza la regla prevista. |
+| Mapa criptográfico | Aplicación en la WAN | La política está asociada a la interfaz de salida. |
+
 ## Resultado final
 
 La VPN IPSec IKEv2 Policy-Based quedó funcionando correctamente. Las evidencias muestran que:
@@ -394,4 +436,4 @@ Antes y después de una prueba desde PC-A, compara las coincidencias de la ACL c
 
 ---
 
-Michael Robles · [Licencia MIT](docs/LICENSE.es.md)
+iClexi · [Licencia MIT](docs/LICENSE.es.md)
